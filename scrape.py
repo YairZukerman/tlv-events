@@ -24,20 +24,34 @@ def date_of(m):
         return x if x>=TODAY-dt.timedelta(30) else x.replace(year=x.year+1)
     except ValueError: return None
 
-def card(a,marker):
-    """Climb from the link to the smallest block that holds a date, for one event only."""
-    n=a
-    for _ in range(7):
-        if DATE.search(text(n)): 
-            links={unquote(x['href']) for x in n.select(f'a[href*="{marker}"]')}
-            return n if len(links)<=1 else None
+def card(a,marker,need_time=False):
+    """Smallest block around the link that holds a date (and a time, if needed), for one event only."""
+    n,fallback=a,None
+    for _ in range(9):
+        if n is None: break
+        links={unquote(x['href']) for x in n.select(f'a[href*="{marker}"]')}
+        if len(links)>1: break
+        t=text(n)
+        if DATE.search(t):
+            fallback=fallback if fallback is not None else n
+            if not need_time or TIME.search(t): return n
         n=n.parent
-        if n is None: return None
+    return fallback
+
+def full_title(link,short):
+    """The Levontin listing cuts long names, so read the name from the event page."""
+    try:
+        page=soup(link)
+        h=page.find('meta',property='og:title')
+        t=h['content'] if h else text(page.find('h1') or page.title)
+        return re.split(r'\s+[–-]\s+(?:Levontin|לבונטין|מועדון)',t)[0].replace('|','/').strip() or short
+    except Exception as e:
+        print('title',link,e); return short
 
 def collect(venue,url,marker,cat):
     out={}
     for a in soup(url).select(f'a[href*="{marker}"]'):
-        c=card(a,marker)
+        c=card(a,marker,venue=='l')
         if c is None: continue
         t=text(c); link=urljoin(url,a['href'])
         title=a.get('title') or text(a.find(['h2','h3','h4','strong']) or a)
@@ -55,7 +69,21 @@ def collect(venue,url,marker,cat):
             d=date_of(m)
             if d and TODAY<=d<=END:
                 key=(d,link)
+                if key in out and out[key].split('|')[3]!='m' and cat(title,t)=='m': continue
                 out[key]=f'{d:%Y%m%d}|{",".join(times)}|{venue}|{cat(title,t)}|{title}|{link}|{sold}'
+    if venue=='l':
+        names={}
+        for k,row in out.items():
+            f=row.split('|'); link=f[5]
+            if link not in names: names[link]=full_title(link,f[4])
+            f[4]=names[link]; out[k]='|'.join(f)
+    if venue=='r':
+        try:
+            films={urljoin(url,a['href']) for a in soup(url+'movies/').select('a[href*="/product/"]')}
+            for k,row in out.items():
+                f=row.split('|')
+                if f[5] in films: f[3]='f'; out[k]='|'.join(f)
+        except Exception as e: print('movies',e)
     return list(out.values())
 
 def guess(title,t):
