@@ -100,12 +100,66 @@ SITES={
  't':('https://www.hatarbut.co.il/events/category/%D7%94%D7%95%D7%A4%D7%A2%D7%95%D7%AA-%D7%95%D7%9E%D7%95%D7%96%D7%99%D7%A7%D7%94/','/events/event/',guess),
 }
 
+def hameretz():
+    out=[]
+    base='https://hameretz2.org/schedule/'
+    seen=set()
+    for a in soup(base).select('a[href*="/e/"]'):
+        m=re.match(r'^(.*) · (\d{1,2})\.(\d{1,2})$',text(a))
+        link=urljoin(base,a['href'])
+        if not m or link in seen: continue
+        seen.add(link)
+        d=date_of(DATE.search(f'{m[2]}.{m[3]}'))
+        if not d or not TODAY<=d<=END: continue
+        show=doors=desc=''
+        try:
+            page=soup(link); t=text(page)
+            x=re.search(r'ב(?:ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)\s*·\s*(\d{1,2}:\d\d)',t)
+            y=re.search(r'(\d{1,2}:\d\d)\s*דלתות',t)
+            show=x[1].replace(':','').zfill(4) if x else ''
+            doors=y[1].replace(':','').zfill(4) if y else ''
+            meta=page.find('meta',attrs={'name':'description'})
+            desc=meta['content'].split('.')[0] if meta else ''
+        except Exception as e: print('h page',link,e)
+        title=m[1].replace('|','/').strip()
+        cat='p' if 'מסיב' in desc else 'f' if 'הקרנ' in desc or 'סרט' in desc else 'm' if 'הופעה' in desc else guess(title,desc)
+        out.append(f'{d:%Y%m%d}|{show}|h|{cat}|{title}|{link}||{doors}')
+    return out
+
+def teder():
+    """The Teder list is drawn by JavaScript, so a real (headless) browser is needed."""
+    from playwright.sync_api import sync_playwright
+    base='https://www.teder.fm/home'
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        page=browser.new_page(locale='he-IL')
+        page.goto(base,wait_until='networkidle',timeout=60000)
+        page.wait_for_timeout(4000)
+        doc=BeautifulSoup(page.content(),'html.parser')
+        browser.close()
+    out={}
+    for a in doc.select('a[href*="/events/"]'):
+        c=card(a,'/events/',True)
+        if c is None: continue
+        t=text(c); m=DATE.search(t)
+        d=date_of(m) if m else None
+        if not d or not TODAY<=d<=END: continue
+        title=a.find(['h1','h2','h3','h4'])
+        title=text(title) if title else re.split(r'[-·]?\s*יום \S+',text(a))[0]
+        title=title.strip(' -·').replace('|','/')
+        if len(title)<2 or title=='פרטים נוספים': continue
+        x=TIME.search(t); link=urljoin(base,a['href'])
+        out[(d,link)]=f'{d:%Y%m%d}|{x[1].zfill(2)+x[2] if x else ""}|d|{guess(title,t)}|{title}|{link}|'
+    return list(out.values())
+
 def main():
     path='site/events.json'
     old=json.load(open(path,encoding='utf-8'))
     rows,stale=[],[]
-    for v,(url,marker,cat) in SITES.items():
-        try: new=collect(v,url,marker,cat)
+    jobs={v:(lambda v=v,a=a: collect(v,*a)) for v,a in SITES.items()}
+    jobs.update(h=hameretz,d=teder)
+    for v,job in jobs.items():
+        try: new=job()
         except Exception as e:
             print(v,'ERROR',e); new=[]
         print(v,len(new),'events'); print(*new[:3],sep='\n')
