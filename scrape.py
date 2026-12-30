@@ -162,10 +162,12 @@ def barby():
             page.goto('https://barby.co.il/',wait_until='domcontentloaded',timeout=60000)
         shows=res.value.json()['returnShow']['show']
         browser.close()
+    print('b received',len(shows),'items; without a date:',sum(not x.get('showDate') for x in shows))
     out=[]
     for x in shows:
-        d=date_of(DATE.search(x['showDate']))
-        if not d or not TODAY<=d<=END: continue
+        found=DATE.search(x.get('showDate') or '')
+        d=date_of(found) if found else None
+        if not d or not TODAY<=d<=END or not x.get('showId') or not x.get('showName'): continue
         m=TIME.search(x.get('showTime') or '')
         # The listed time is when the doors open; Barby states that shows start an hour later.
         doors=f'{int(m[1]):02d}{m[2]}' if m else ''
