@@ -152,6 +152,28 @@ def teder():
         out[(d,link)]=f'{d:%Y%m%d}|{x[1].zfill(2)+x[2] if x else ""}|d|{guess(title,t)}|{title}|{link}|'
     return list(out.values())
 
+def probe():
+    """Temporary: print what a real browser receives, so a Barby and Teder reader can be written."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser=p.chromium.launch()
+        for url in ('https://barby.co.il/','https://www.teder.fm/home'):
+            print('=== PROBE',url)
+            try:
+                page=browser.new_page(locale='he-IL'); got=[]
+                page.on('response',lambda r:got.append(r) if 'json' in r.headers.get('content-type','') else None)
+                r=page.goto(url,wait_until='domcontentloaded',timeout=60000)
+                page.wait_for_timeout(10000)
+                print('status',r.status)
+                for x in got[:8]:
+                    try: print('JSON',x.url,x.text()[:500])
+                    except Exception as e: print('JSON',x.url,e)
+                print('TEXT',page.inner_text('body')[:700])
+                print('LINKS',page.eval_on_selector_all('a[href]','a=>a.slice(0,30).map(x=>x.href)'))
+                page.close()
+            except Exception as e: print('probe error',e)
+        browser.close()
+
 def main():
     path='site/events.json'
     old=json.load(open(path,encoding='utf-8'))
@@ -169,4 +191,7 @@ def main():
         rows+=new
     json.dump({'updated':f'{TODAY:%d.%m.%Y}','stale':stale,'rows':sorted(rows)},open(path,'w',encoding='utf-8'),ensure_ascii=False,indent=0)
 
-if __name__=='__main__': main()
+if __name__=='__main__':
+    main()
+    try: probe()
+    except Exception as e: print('probe error',e)
