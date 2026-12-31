@@ -279,12 +279,47 @@ def ariela():
         if not found or all(d and d>END for d in found): break
     return list(out)
 
+def tmuna():
+    url='https://www.tmu-na.org.il/?pg=show'; out={}; day=None
+    cats={'מחול':'h','תיאטרון':'h','ילדים':'k','ספרות':'a','מוסיקה':'m','מוזיקה':'m'}
+    for tr in soup(url).select('tr'):
+        if tr.find('tr'): continue
+        cells=[text(td) for td in tr.find_all('td')]
+        a=tr.select_one('a[href*="ArticleID="]')
+        m=next((x for x in (re.match(r'^(\d\d)/(\d\d)/(\d{4})',c) for c in cells) if x),None)
+        if m: day=make(m[3],m[2],m[1])
+        if not a or not text(a): continue
+        show=next((c for c in cells if re.fullmatch(r'\d{1,2}:\d\d',c)),'')
+        cat=next((v for c in cells for k,v in cats.items() if c==k),None) or guess(text(a),'')
+        r=row(day,show.zfill(5) if show else '','n',cat,text(a),urljoin(url,a['href']),'1' if any('אזלו' in c for c in cells) else '')
+        if r: out[r]=1
+    return list(out)
+
+def annette():
+    url='https://fbmc.co.il/flagship/studio-annette/'; out={}; times={}
+    for a in soup(url).select('a[href*="/show/"]'):
+        c=card(a,'/show/')
+        if c is None: continue
+        m=DATE.search(text(c)); d=date_of(m) if m else None
+        link=urljoin(url,a['href'])
+        if not d or not TODAY<=d<=END or (d,link) in out: continue
+        h=c.find(['h1','h2','h3','h4']); title=text(h) if h else text(a)
+        if len(title)<3 or title in ('כרטיסים','פרטים נוספים','לפרטים','לרכישה'): title=unquote(link.rstrip('/').split('/')[-1]).replace('-',' ')
+        if link not in times:
+            times[link]=''
+            try:
+                x=re.search(r'(?:בשעה|שעה|\d{4}\s*[|,·-])\D{0,5}?(\d{1,2}:\d\d)',text(soup(link)))
+                if x: times[link]=x[1].zfill(5)
+            except Exception as e: print('x page',link,e)
+        out[(d,link)]=row(d,times[link],'x','m',title,link)
+    return list(out.values())
+
 def main():
     path='site/events.json'
     old=json.load(open(path,encoding='utf-8'))
     rows,stale=[],[]
     jobs={v:(lambda v=v,a=a: collect(v,*a)) for v,a in SITES.items()}
-    jobs.update(h=hameretz,d=teder,b=barby,a=amama,s=shablul,g=bargiora,u=unicorn,k=traklin,e=ariela)
+    jobs.update(h=hameretz,d=teder,b=barby,a=amama,s=shablul,g=bargiora,u=unicorn,k=traklin,e=ariela,n=tmuna,x=annette)
     for v,job in jobs.items():
         try: new=job()
         except Exception as e:
