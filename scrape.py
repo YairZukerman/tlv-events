@@ -176,12 +176,115 @@ def barby():
         out.append(f'{d:%Y%m%d}|{show}|b|{guess(title,"")}|{title}|https://barby.co.il/show/{x["showId"]}||{doors}')
     return out
 
+MONTHS='ינואר פברואר מרץ אפריל מאי יוני יולי אוגוסט ספטמבר אוקטובר נובמבר דצמבר'.split()
+
+def row(d,show,v,cat,title,link,sold='',doors=''):
+    if not d or not TODAY<=d<=END: return None
+    title=' '.join(title.split()).replace('|','/')
+    return f'{d:%Y%m%d}|{show.replace(":","")}|{v}|{cat}|{title}|{link.replace("|","%7C")}|{sold}|{doors.replace(":","")}'
+
+def make(y,m,d):
+    try: return dt.date(int(y),int(m),int(d))
+    except ValueError: return None
+
+def amama():
+    url='https://www.goshow.co.il/pages/place/1780'; out={}
+    for li in soup(url).select('li'):
+        m=re.search(r'(\d\d)\.(\d\d)\.(\d{4})\s*בשעה\s*(\d{1,2}:\d\d)',text(li))
+        a=next((a for a in li.select('a[href*="/event/"]') if text(a)),None)
+        if not m or not a: continue
+        r=row(make(m[3],m[2],m[1]),m[4].zfill(5),'a','m',text(a).strip('* '),urljoin(url,a['href']))
+        if r: out[r]=1
+    return list(out)
+
+def shablul():
+    url='https://shablul.smarticket.co.il/'; out={}
+    when=re.compile(r'פרטים נוספים (.*?) שבלול ביום \S+, (\d{1,2}) ב('+'|'.join(MONTHS)+r') (\d{4}) בשעה (\d{1,2}:\d\d)')
+    for a in soup(url).select('a[href*="?id="]'):
+        t=text(a); m=when.search(t)
+        if not m: continue
+        r=row(make(m[4],MONTHS.index(m[3])+1,m[2]),m[5].zfill(5),'s','m',m[1],urljoin(url,a['href']),'1' if 'אזלו' in t else '')
+        if r: out[r]=1
+    return list(out)
+
+def bargiora():
+    """Only the first shows are on the page; the rest appear after pressing 'load more'."""
+    from playwright.sync_api import sync_playwright
+    url='https://bar-giyora.co.il/'
+    with sync_playwright() as p:
+        browser=p.chromium.launch(); page=browser.new_page(locale='he-IL')
+        page.goto(url,wait_until='domcontentloaded',timeout=60000); page.wait_for_timeout(5000)
+        for _ in range(12):
+            try:
+                page.get_by_text('טען עוד').first.click(timeout=4000); page.wait_for_timeout(2500)
+            except Exception: break
+        doc=BeautifulSoup(page.content(),'html.parser'); browser.close()
+    out={}
+    for a in doc.select('a[href*="/product/"]'):
+        if len(text(a))<2 or text(a)=='כרטיסים': continue
+        c=card(a,'/product/',True)
+        if c is None: continue
+        t=text(c); m=re.search(r'(\d\d)\.(\d\d)\.(\d{4})',t); h=re.search(r'דלתות:?\s*(\d{1,2}:\d\d)',t)
+        if not m: continue
+        cat='s' if 'סטנדאפ' in t else guess(text(a),t)
+        r=row(make(m[3],m[2],m[1]),'','g',cat,text(a),urljoin(url,a['href']),'1' if 'אזלו' in t else '',h[1].zfill(5) if h else '')
+        if r: out[r]=1
+    return list(out)
+
+def unicorn():
+    url='https://theunicorn.co.il/calendar/'; out={}
+    for a in soup(url).select('a[href*="/event/"]'):
+        c=card(a,'/event/')
+        if c is None: continue
+        t=text(c); m=DATE.search(t); d=date_of(m) if m else None
+        link=urljoin(url,a['href'])
+        if not d or not TODAY<=d<=END or (d,link) in out: continue
+        title=unquote(link.rstrip('/').split('/')[-1]).replace('-',' '); show=''
+        try:
+            page=soup(link); og=page.find('meta',property='og:title')
+            if og: title=re.split(r'\s+[-–]\s+The Unicorn',og['content'])[0]
+            h=re.search(r'(?:דלתות|פתיחה|שעה|בשעה)\D{0,15}?(\d{1,2}:\d\d)',text(page))
+            show=h[1].zfill(5) if h else ''
+        except Exception as e: print('u page',link,e)
+        cat='p' if 'dance' in t.lower() else 'a' if 'Inspiration' in t else 'm'
+        out[(d,link)]=row(d,'','u',cat,title,link,'',show)
+    return list(out.values())
+
+def traklin():
+    url='https://traklinlive.co.il/'; out={}
+    for a in soup(url).select('a[href*="/event/"]'):
+        t=text(a)
+        m=re.search(r'^(.*?) (\d\d)\.(\d\d)\.(\d\d) \S+ · (\d\d:\d\d)',t)
+        if not m: continue
+        h=re.search(r'דלתות (\d\d:\d\d)',t)
+        doors=h[1] if h and h[1]<=m[5] else ''
+        r=row(make('20'+m[4],m[3],m[2]),m[5],'k',guess(m[1],t),m[1],urljoin(url,a['href']),'',doors)
+        if r: out[r]=1
+    return list(out)
+
+def ariela():
+    base='https://ariela.today/events'; out={}
+    pat=re.compile(r'^(\d\d) / (\d\d) / (\d\d) (.*?) יום (?:ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)(?: · (\d{1,2}:\d\d))?(?: · (.*?))? לפרטים')
+    for n in range(1,21):
+        found=[]
+        for a in soup(base if n==1 else f'{base}/page:{n}').select('a[href]'):
+            m=pat.search(text(a))
+            if not m: continue
+            d=make('20'+m[1],m[2],m[3]); found.append(d)
+            title=m[4]+(f' ({m[6]})' if m[6] else '')
+            s=title+' '+a['href']
+            cat='k' if any(w in s for w in ('שעת סיפור','סיפור לשעת','לילדים','kids','infants','תיאטרון השעה')) else 'h' if 'תיאטרון' in s else 'a'
+            r=row(d,(m[5] or '').zfill(5) if m[5] else '','e',cat,title,urljoin(base,a['href']))
+            if r: out[r]=1
+        if not found or all(d and d>END for d in found): break
+    return list(out)
+
 def main():
     path='site/events.json'
     old=json.load(open(path,encoding='utf-8'))
     rows,stale=[],[]
     jobs={v:(lambda v=v,a=a: collect(v,*a)) for v,a in SITES.items()}
-    jobs.update(h=hameretz,d=teder,b=barby)
+    jobs.update(h=hameretz,d=teder,b=barby,a=amama,s=shablul,g=bargiora,u=unicorn,k=traklin,e=ariela)
     for v,job in jobs.items():
         try: new=job()
         except Exception as e:
