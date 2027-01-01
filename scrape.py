@@ -84,6 +84,14 @@ def collect(venue,url,marker,cat):
                 f=row.split('|')
                 if f[5] in films: f[3]='f'; out[k]='|'.join(f)
         except Exception as e: print('movies',e)
+        try:
+            room={urljoin(url,x['href']) for x in soup(url+'hamartef/').select('a[href*="/product/"]')}
+            for k,row in out.items():
+                f=row.split('|')
+                if f[5] in room:
+                    if 'מרתף' not in f[4]: f[4]+=' (במרתף)'
+                    f[3]='m'; out[k]='|'.join(f)
+        except Exception as e: print('hamartef',e)
     return list(out.values())
 
 def guess(title,t):
