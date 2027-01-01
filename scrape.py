@@ -322,12 +322,55 @@ def annette():
         out[(d,link)]=row(d,times[link],'x','m',title,link)
     return list(out.values())
 
+def haezor():
+    """Dates here are written with Hebrew month names, without a year."""
+    url='https://haezor.com/%d7%9c%d7%95%d7%97-%d7%94%d7%95%d7%a4%d7%a2%d7%95%d7%aa/'; out={}
+    when=re.compile(r'(?<!\d)(\d{1,2}) ב('+'|'.join(MONTHS)+')')
+    for a in soup(url).select('a[href*="/events/"]'):
+        title=text(a); n=a
+        if len(title)<2: continue
+        for _ in range(8):
+            if n is None or len({unquote(x['href']) for x in n.select('a[href*="/events/"]')})>1: break
+            t=text(n); m=when.search(t)
+            if m and TIME.search(t):
+                d=date_of(DATE.search(f'{m[1]}.{MONTHS.index(m[2])+1}'))
+                h=TIME.search(t); link=urljoin(url,a['href'])
+                r=row(d,h[1].zfill(2)+h[2],'i',guess(title,t),title,link,'1' if 'אזל' in t else '')
+                if r: out[(d,link)]=r
+                break
+            n=n.parent
+    return list(out.values())
+
+def loft():
+    url='https://guitarloft.co.il/%d7%9c%d7%95%d7%97-%d7%9e%d7%95%d7%a4%d7%a2%d7%99%d7%9d/'; out={}; pages={}
+    for a in soup(url).select('a[href*="/product/"]'):
+        c=card(a,'/product/')
+        if c is None: continue
+        t=text(c); m=DATE.search(t); d=date_of(m) if m else None
+        link=urljoin(url,a['href'])
+        if not d or not TODAY<=d<=END or (d,link) in out: continue
+        if link not in pages:
+            title=text(a); show=doors=''
+            try:
+                page=soup(link); h=page.find('h1')
+                if h: title=text(h)
+                body=text(page.select_one('div.product') or page)
+                x=re.search(r'דלתות\D{0,12}?(\d{1,2}:\d\d)',body); y=re.search(r'(?:מופע|הופעה|תחילת|בשעה|שעה)\D{0,12}?(\d{1,2}:\d\d)',body)
+                doors=x[1].zfill(5) if x else ''; show=y[1].zfill(5) if y else ''
+            except Exception as e: print('j page',link,e)
+            pages[link]=(title,show,doors)
+        title,show,doors=pages[link]
+        if len(title)<2: continue
+        r=row(d,show,'j',guess(title,''),title,link,'1' if 'אזל' in t else '',doors)
+        if r: out[(d,link)]=r
+    return list(out.values())
+
 def main():
     path='site/events.json'
     old=json.load(open(path,encoding='utf-8'))
     rows,stale=[],[]
     jobs={v:(lambda v=v,a=a: collect(v,*a)) for v,a in SITES.items()}
-    jobs.update(h=hameretz,d=teder,b=barby,a=amama,s=shablul,g=bargiora,u=unicorn,k=traklin,e=ariela,n=tmuna,x=annette)
+    jobs.update(h=hameretz,d=teder,b=barby,a=amama,s=shablul,g=bargiora,u=unicorn,k=traklin,e=ariela,n=tmuna,x=annette,i=haezor,j=loft)
     for v,job in jobs.items():
         try: new=job()
         except Exception as e:
