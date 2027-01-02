@@ -1,20 +1,11 @@
 {
-"updated": "01.01.2027",
+"updated": "02.01.2027",
 "stale": [
+"s",
 "k"
 ],
 "rows": [
-"20270101|1130|r|a|מדיטציה לשנה החדשה|https://radical.org.il/product/meditation-2/|",
-"20270101|1300|i|m|ריו סול|https://haezor.com/events/rio-sul-2/||",
-"20270101|1300|n|h|CLUB LOVE|https://www.tmu-na.org.il/?CategoryID=221&ArticleID=6558||",
-"20270101|1400|b|m|טיפקס- מופע צהרים|https://barby.co.il/show/5566||1300",
 "20270101|2030|s|m|פלדר ביגבנד ודני שגיא|https://shablul.smarticket.co.il/פלדר_ביג_בנד/?id=4892|1|",
-"20270101|2200|b|m|מארינה מקסימיליאן -מופע להקה|https://barby.co.il/show/5543||2100",
-"20270101|2330|o|p|CLUB TLV PRESENTS ★ NEW YEAR PARTY 2027|https://ozentelaviv.com/event/club-tlv-presents-%e2%98%85-new-year-party-2027/|",
-"20270101||g|m|Standup Time|https://bar-giyora.co.il/product/standup-time-01-01-2027/||2230",
-"20270101||g|m|המחווה לאלטון ג׳ון|https://bar-giyora.co.il/product/hmhvvh-laltvn-g-vn-01-01-2027/||1930",
-"20270101||g|m|מרתון ההרכבים של OUTPUT ★ שישי 1/1|https://bar-giyora.co.il/product/mrtvn-hhrkbym-shl-output-shyshy-1-01-01-2027/||1300",
-"20270101||x|m|אנסמבל מצו מארח באך על הזמן|https://fbmc.co.il/show/%d7%90%d7%a0%d7%a1%d7%9e%d7%91%d7%9c-%d7%9e%d7%a6%d7%95-%d7%9e%d7%90%d7%a8%d7%97-%d7%91%d7%90%d7%9a-%d7%a2%d7%9c-%d7%94%d7%96%d7%9e%d7%9f/||",
 "20270102|1230|b|m|חגיגות השנה החדשה - ריקודים, הופעות והפתעות- שבת בצהרים|https://barby.co.il/show/5601||1130",
 "20270102|1600|n|h|שייקספיר קח אותי הביתה|https://www.tmu-na.org.il/?CategoryID=221&ArticleID=6439||",
 "20270102|1930|r|f|פרנקנשטיין|https://radical.org.il/product/frankenstein/|",
@@ -531,11 +522,18 @@
 "20270131|2100|z|m|שלישיייה|https://www.tzavta.co.il/event/4949|",
 "20270131||g|m|התשובה|https://bar-giyora.co.il/product/%d7%94%d7%aa%d7%a9%d7%95%d7%91%d7%94-%d7%93%d7%95%d7%a8%d7%95%d7%9f-%d7%a4%d7%99%d7%a9%d7%9c%d7%a8-31-01-2027/||1830",
 "20270201|1100|e|a|בעקבות הבודהה ד״ר גליה דור (בית אריאלה)|https://ariela.today/workshops-and-series/series/semester-a/buddha||",
+"20270201|1930|n|h|נקודה קו שטח|https://www.tmu-na.org.il/?CategoryID=220&ArticleID=6566||",
 "20270201|2000|l|m|Saga Véliz|https://levontin7.com/events/saga-veliz-5/|",
 "20270201|2030|s|m|Kobi Arad (NY) Sextet|https://shablul.smarticket.co.il/Kobi_Arad__NY__Sextet/?id=4957||",
 "20270201|2030|z|m|מייקל - אזכרת חורף!|https://www.tzavta.co.il/event/3582|",
 "20270201|2100|h|m|גמר תחרות ״הביט של ענר״ (ע״ש ענר שפירא)|https://hameretz2.org/e/aner/||2000",
 "20270201|2130|i|m|החמניאדה|https://haezor.com/events/hamaniada-feb-27/||",
-"20270201||t|m|תערוכת היין – 2027 Sommelier|https://www.hatarbut.co.il/events/event/%d7%aa%d7%a2%d7%a8%d7%95%d7%9b%d7%aa-sommelier-2/|"
+"20270201||t|m|תערוכת היין – 2027 Sommelier|https://www.hatarbut.co.il/events/event/%d7%aa%d7%a2%d7%a8%d7%95%d7%9b%d7%aa-sommelier-2/|",
+"20270202|1100|e|a|מפארקר ועד קולטריין (סדרת הרצאות בליווי מוזיקה חיה) ד״ר רז יצחקי (בית אריאלה)|https://ariela.today/workshops-and-series/series/semester-a/parker-coltrane||",
+"20270202|2100|j|m|ימי הזוהר – מופע חורף|https://guitarloft.co.il/product/%d7%99%d7%9e%d7%99-%d7%94%d7%96%d7%95%d7%94%d7%a8-%d7%91%d7%9e%d7%95%d7%a4%d7%a2-%d7%97%d7%95%d7%a8%d7%a3/||2015",
+"20270202|2200|b|m|דודו טסה -\"שירים מדלת לדלת\" הגרסה החשמלית מופע 360|https://barby.co.il/show/5593||2100",
+"20270202|2200|l|m|EMESH Trio|https://levontin7.com/events/emesh-trio/|",
+"20270202||t|m|תערוכת היין – 2027 Sommelier|https://www.hatarbut.co.il/events/event/%d7%aa%d7%a2%d7%a8%d7%95%d7%9b%d7%aa-sommelier-2/|",
+"20270202||x|m|כאן קול המוזיקה וסטודיו אנט מגישים חמי|https://fbmc.co.il/show/%d7%9b%d7%90%d7%9f-%d7%a7%d7%95%d7%9c-%d7%94%d7%9e%d7%95%d7%96%d7%99%d7%a7%d7%94-%d7%95%d7%a1%d7%98%d7%95%d7%93%d7%99%d7%95-%d7%90%d7%a0%d7%98-%d7%9e%d7%92%d7%99%d7%a9%d7%99%d7%9d-%d7%97%d7%9e%d7%99/||"
 ]
 }
